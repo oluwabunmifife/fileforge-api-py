@@ -1,0 +1,7 @@
+fastapi==0.115.8
+uvicorn==0.30.6
+python-multipart==0.0.9
+pdf2docx==0.5.8
+Pillow==10.4.0
+pillow-heif==0.18.0
+mangum==0.17.0

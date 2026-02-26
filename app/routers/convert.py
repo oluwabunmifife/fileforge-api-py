@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -26,6 +27,8 @@ async def pdf_to_docx(file: UploadFile = File(...)):
     try:
         convert_pdf_to_docx(pdf_path, docx_path)
     except Exception as exc:  # pragma: no cover - library errors
+        safe_unlink(pdf_path)
+        safe_unlink(docx_path)
         raise HTTPException(status_code=500, detail=f"Conversion failed: {exc}") from exc
     finally:
         safe_unlink(pdf_path)
@@ -35,7 +38,7 @@ async def pdf_to_docx(file: UploadFile = File(...)):
         path=str(docx_path),
         filename=filename,
         media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        background=lambda: safe_unlink(docx_path),
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
     )
 
 
@@ -50,6 +53,8 @@ async def docx_to_pdf(file: UploadFile = File(...)):
     try:
         convert_docx_to_pdf(docx_path, pdf_path)
     except Exception as exc:  # pragma: no cover - library errors
+        safe_unlink(docx_path)
+        safe_unlink(pdf_path)
         raise HTTPException(status_code=500, detail=f"Conversion failed: {exc}") from exc
     finally:
         safe_unlink(docx_path)
@@ -59,7 +64,7 @@ async def docx_to_pdf(file: UploadFile = File(...)):
         path=str(pdf_path),
         filename=filename,
         media_type="application/pdf",
-        background=lambda: safe_unlink(pdf_path),
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}"},
     )
 
 
@@ -78,6 +83,8 @@ async def convert_image(
     try:
         convert_image_file(source_path, output_path, target_format)
     except Exception as exc:  # pragma: no cover - library errors
+        safe_unlink(source_path)
+        safe_unlink(output_path)
         raise HTTPException(status_code=500, detail=f"Conversion failed: {exc}") from exc
     finally:
         safe_unlink(source_path)
@@ -95,5 +102,5 @@ async def convert_image(
         path=str(output_path),
         filename=download_name,
         media_type=media_type,
-        background=lambda: safe_unlink(output_path),
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(download_name)}"},
     )
